@@ -1,33 +1,52 @@
 extern "C"{
   #include "hal_time.h"
+  #include "hal_io.h"
   #include "scheduler.h"
+  #include "monitor.h"
 }
 
-// Implementing the HAl: time_ms->millis
-extern "C"  uint32_t time_ms(void){
-  return millis();
+static const uint8_t PIN_SENSOR=PA0;
+static const uint8_t PIN_ALARM=PA1;
+static const uint8_t PIN_LED=LED_BUILTIN;
+
+/* HAL Implementation */
+extern "C" uint32_t time_ms(){
+  return (uint32_t)millis();
 }
 
-// Define two tasks
-void task_heartbeat(void){
-  digitalWrite(PA5,!digitalRead(PA5));
+extern "C" uint16_t io_read_sensor_raw(){
+  return (uint16_t)analogRead(PIN_SENSOR);
 }
 
-void task_placeholder(void){
-
+extern "C" void io_set_alarm(uint8_t on){
+  digitalWrite(PIN_ALARM, on? HIGH: LOW);
 }
 
-static Task task[]={
-  {task_heartbeat,500,0},
-  {task_placeholder,1000,0}
+/* Task */
+
+static void task_heartbeat(void) {
+    digitalWrite(PIN_LED, !digitalRead(PIN_LED));
+}
+
+/* Task table: scheduler runs these on their own periods */
+static Task task[] = {
+    { task_heartbeat, 500U, 0U },
+    { monitor_step,    50U, 0U }
 };
 
-static const uint8_t TASK_COUNT=sizeof(task)/sizeof(task[0]);
+static const uint8_t TASK_COUNT = (uint8_t)(sizeof(task) / sizeof(task[0]));
 
-void setup(){
-  pinMode(PA5, OUTPUT);
+void setup() {
+    pinMode(PIN_LED, OUTPUT);
+    pinMode(PIN_ALARM, OUTPUT);
+
+    /* Switch STM32 ADC to full 12-bit resolution (0 to 4095) */
+    analogReadResolution(12);
+
+    /* Ensure state machine and alarm LED start in sync (MON_OK, OFF) */
+    monitor_init();
 }
 
-void loop(){
-  scheduler_run(task,TASK_COUNT);
+void loop() {
+    scheduler_run(task, TASK_COUNT);
 }
