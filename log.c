@@ -50,5 +50,11 @@ void log_write(log_level_t level, const char *fmt, ...){
   uart_write_str("\r\n");
 }
 
+static log_level_t g_log_level = LOG_MIN_LEVEL;
+
+void log_set_level(log_level_t level) {
+  g_log_level = level;
+}
+
 
 

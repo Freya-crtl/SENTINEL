@@ -5,6 +5,7 @@ extern "C" {
   #include "log.h"
   #include "monitor.h"
   #include "scheduler.h"
+  #include "cli.h"
 }
 
 static const uint8_t PIN_SENSOR=PA0;
@@ -31,6 +32,14 @@ extern "C"  void hal_uart_init(uint32_t baud){
 extern "C" void uart_write_str(const char *s){
   Serial.print(s);
 }
+
+extern "C" int hal_uart_read_byte(void) {
+  if (Serial.available() > 0) {
+    return Serial.read();
+  }
+  return -1;
+}
+
 /* Task */
 
 static void task_heartbeat(void) {
@@ -41,7 +50,8 @@ static void task_heartbeat(void) {
 static Task task[] = {
     { task_heartbeat, 500U, 0U },
     { monitor_step,    50U, 0U },
-    { task_uptime,    1000U, 0U }
+    /*{ task_uptime,    1000U, 0U },*/
+    { cli_step, 20U, 0U }
 };
 
 static void task_uptime(void) {
@@ -66,6 +76,7 @@ void setup() {
 
     /* Ensure state machine and alarm LED start in sync (MON_OK, OFF) */
     monitor_init();
+    cli_init();
 }
 
 void loop() {

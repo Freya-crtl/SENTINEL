@@ -17,5 +17,6 @@ typedef enum{
 
 void log_init(uint32_t baud);
 void log_write(log_level_t level, const char *fmt, ...);
+void log_set_level(log_level_t level);
 
 #endif
